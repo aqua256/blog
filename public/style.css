@@ -390,11 +390,6 @@ body {
   margin: 0;
 }
 
-.footer-tag {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-}
-
 /* Responsive adjustments */
 @media (max-width: 640px) {
   .shell {
