@@ -1,12 +1,13 @@
-// Cloudflare Workers: serve the static export in out/ (built by `pnpm build`). No server code.
+// Cloudflare Workers Static Assets: serve pure HTML/CSS/JS directly from ./public. No Worker code.
 {
   "name": "blog",
   "compatibility_date": "2026-09-29",
   "assets": {
-    "directory": "./out",
-    // Unknown URLs get out/404.html (the "failed cd" page) with a 404 status
+    "directory": "./public",
+    // Unknown URLs (including archived v1 routes) get public/404.html with HTTP 404 status
     "not_found_handling": "404-page",
-    // /posts/hello-world serves posts/hello-world.html
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  // Required by Cloudflare Workers Builds (`npx wrangler preview`) on PR / non-production branches
+  "previews": {}
 }

@@ -1,108 +1,34 @@
-# Aqua256's blog
+# Aqua256's Blog（装修中）
 
-A personal blog: posts as cards beside a profile card, with a leaf shadow reaching in from the top-right
-corner of every page. The first page of a visit opens with that shadow coming into focus.
+当前主分支是一个纯静态（HTML + CSS + JS）的“正在装修中”临时主页，由 Cloudflare Workers Static Assets 直接托管 `public/` 目录。
 
-Built with Next.js 16 (App Router), Tailwind CSS v4 and MDX. Colors are neutral grays with one blue accent,
-light and dark, and code is highlighted in [Flexoki](https://stephango.com/flexoki). Text uses the system's
-own fonts (PingFang SC, Microsoft YaHei or Noto Sans CJK for Chinese), so no font files are downloaded.
+旧版基于 Next.js 16 + MDX 的博客已完整归档至 [`archive-v1`](https://github.com/aqua256/blog/tree/archive-v1) 分支。
 
-## Development
+## 目录结构
+
+```text
+public/
+  index.html        “正在装修中”主页
+  404.html          未知路径 / 旧归档路径的 404 提示页
+  style.css         纯 CSS 样式（支持浅色/深色主题）
+  main.js           主题切换、流体悬停高亮、一键复制邮箱与 404 路径回显
+  _headers          Cloudflare 响应头与 HTML 即时重验证缓存策略
+  _redirects        历史路径重定向规则
+  favicon.ico       站点图标
+  icon.png
+  apple-icon.png
+wrangler.jsonc      Cloudflare Workers 静态资源配置（assets.directory = "./public"）
+package.json        保留最小化的 Wrangler 依赖与兼容 Cloudflare 面板的 build 脚本
+```
+
+## 本地预览
 
 ```bash
 pnpm install
-pnpm dev        # http://localhost:3000
-pnpm typecheck  # route types, then TypeScript 7
-pnpm lint       # oxlint
-pnpm test       # Vitest
-pnpm build      # production build; drafts are left out
+pnpm dev            # 等价于 wrangler dev，在本地通过 Cloudflare Workers 运行时预览
 ```
 
-TypeScript is version 7, which has no JavaScript API yet: keep your editor on its bundled TypeScript rather
-than the workspace version, and rely on `pnpm typecheck`.
+## Cloudflare 部署说明
 
-## Writing a post
-
-Each post is one MDX file in `content/posts/`. The file name is the URL: `content/posts/hello-world.mdx`
-is served at `/posts/hello-world`.
-
-A post starts with its metadata:
-
-```mdx
-export const metadata = {
-  title: "Hello, world",
-  date: "2026-09-29", // YYYY-MM-DD; posts are sorted by it
-  tags: ["meta"], // optional
-  description: "One or two sentences.", // optional; for cards, RSS and shared links, defaults to the first paragraph
-  draft: true, // optional; drafts only show up in `pnpm dev`
-};
-
-The first paragraph.
-
-## A section
-```
-
-- `##` headings become the outline beside the post on wide screens (folded under the title on phones).
-  Every heading gets an id to link to (`#title`); a repeated title becomes `#title-1`, `#title-2`, as on
-  GitHub.
-- GitHub Flavored Markdown works: tables, `~~strikethrough~~`, task lists (`- [x]`) and footnotes (`[^1]`).
-  Footnotes are listed at the end under 参考.
-- Fenced code blocks with a language (```` ```ts ````) are highlighted at build time. Add a file name to
-  show it above the code: ```` ```ts title="routes.ts" ````. Every block has a copy button.
-- Images fill the column; for a caption, write `<figure>` with an `<img>` and a `<figcaption>`.
-- Each post gets a share image (title, date and tags on white, with the leaf shadow), made at build time.
-
-## Site content
-
-| What | Where |
-| --- | --- |
-| Name, introduction, navigation, social links | `lib/site.ts` |
-| The about page's text | `content/about.mdx` |
-| The avatar in the profile card (also the Apple touch icon) | `app/apple-icon.png` |
-
-The introduction in `lib/site.ts` is shared by the profile card, the RSS feed and the page description.
-
-## Deployment
-
-The site is a static export (`output: "export"`): `pnpm build` writes every page to `out/`, and Cloudflare
-Workers serves those files as static assets (`wrangler.jsonc`), with `out/404.html` for unknown URLs.
-There is no server code. `public/_headers` and `public/_redirects` are copied into `out/` and applied by
-Cloudflare; `/projects`, a page that no longer exists, redirects to the home page.
-
-On Cloudflare, the Worker is connected to this GitHub repository and deploys on every push to `main`:
-
-- Build command: `pnpm build`
-- Deploy command: `npx wrangler deploy`
-- Build variable: `SITE_URL`
-
-To try the production build locally: `pnpm build && npx wrangler dev`.
-
-At least one published (non-draft) post is needed: a static export can't build `/posts/[slug]` with no
-posts.
-
-Set `SITE_URL` to the site's public address, e.g. `https://example.com`. It is used for absolute links in
-the RSS feed, the sitemap and page metadata. Without it the build falls back to `http://localhost:3000`.
-
-These are generated at build time, so changing `SITE_URL` needs a rebuild:
-
-- `/rss.xml`: RSS 2.0 feed of the published posts
-- `/sitemap.xml` and `/robots.txt`
-
-## Layout
-
-```
-app/
-  layout.tsx          header, leaf shadow, footer, site metadata
-  page.tsx            home: the latest posts
-  posts/              the archive (归档) and each post, with its share image
-  about/              the about page
-  not-found.tsx       404
-  rss.xml/, sitemap.ts, robots.ts
-  _components/        shared components
-content/posts/        the posts (MDX)
-content/about.mdx     the about page's text
-lib/                  site data, posts and their order, headings, code block titles, Flexoki code themes
-mdx-components.tsx    how MDX elements render (code blocks)
-public/               the leaf shadow drawing, Cloudflare headers and redirects
-wrangler.jsonc        Cloudflare: serve out/ as static assets
-```
+1. **`wrangler.jsonc`**：保持 Worker 名称 `"name": "blog"` 不变，`assets.directory` 指向 `"./public"`，并保留 `"not_found_handling": "404-page"`（旧文章路径返回 HTTP 404 与 `404.html`，避免搜索引擎将旧链接当作 200 页面收录，也不会像 301 重定向那样污染访客浏览器缓存）。
+2. **零面板改动兼容**：Cloudflare Workers Builds 原本配置的构建命令 `pnpm build` 与部署命令 `npx wrangler deploy` 可**无需修改直接工作**（`package.json` 中保留了轻量的 `build` 占位脚本与 `wrangler` 依赖）。如果你想进一步加快构建速度，也可以在 Cloudflare 面板中将 Build command 留空，仅保留 `npx wrangler deploy`。
