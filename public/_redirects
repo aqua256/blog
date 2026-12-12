@@ -1,4 +1,4 @@
-# Cloudflare static asset redirects (copied to out/ by `next build`).
-# The projects page was removed; links to it go to the home page.
+# Cloudflare static asset redirects.
+# Avoid 301 redirects on archived /posts/* or /about routes so browsers do not permanently cache redirects before v2 launches.
 /projects  /  301
 /projects/  /  301
